@@ -1,197 +1,651 @@
 openapi: 3.0.0
 info:
-  title: API для управления мероприятиями и пользователями
+  title: Event Management API
+  description: API для управления событиями, пользователями и авторизацией
   version: 1.0.0
-  description: Документация для API мероприятий и пользователей
+  contact:
+    name: API Support
+    email: support@yourapp.com
+
 servers:
-  - url: 'http://localhost:5000/api'
+  - url: http://localhost:3000/api
+    description: Development server
 
-components:
-  securitySchemes:
-    ApiKeyAuth:
-      type: apiKey
-      in: header
-      name: x-api-key
-      description: API key для доступа к endpoints
-
-security:
-  - ApiKeyAuth: []
+tags:
+  - name: Authentication
+    description: Операции регистрации и авторизации пользователей
+  - name: Events
+    description: Управление событиями
+  - name: Users
+    description: Управление пользователями
+  - name: Profile
+    description: Профиль текущего пользователя
 
 paths:
-  /events:
-    get:
-      summary: получение списка мероприятий
-      responses:
-        '200':
-          description: Успешный ответ с данными всех мероприятий
-    post:
-      summary: создание мероприятия
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                title:
-                  type: string
-                description:
-                  type: string
-                date:
-                  type: string
-                  format: date
-                location:
-                  type: string
-                createdBy:
-                  type: string
-      responses:
-        '201':
-          description: мероприятие успешно создано
-
-  /events/{id}:
-    get:
-      summary: получение мероприятия по ID
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        '200':
-          description: мероприятие найдено
-        '404':
-          description: мероприятие не найдено
-    put:
-      summary: обновление мероприятия по ID
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                title:
-                  type: string
-                description:
-                  type: string
-                date:
-                  type: string
-                  format: date
-                location:
-                  type: string
-                createdBy:
-                  type: string
-      responses:
-        '200':
-          description: Мероприятие успешно обновлено
-        '404':
-          description: Мероприятие не найдено
-    delete:
-      summary: удаление мероприятия по ID
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        '204':
-          description: Мероприятие успешно удалено
-        '404':
-          description: Мероприятие не найдено
-
-  /users:
-    post:
-      summary: создание нового пользователя
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                name:
-                  type: string
-                email:
-                  type: string
-      responses:
-        '201':
-          description: Пользователь успешно создан
-    get:
-      summary: получение информации пользователей
-      responses:
-        '200':
-          description: Пользователь найден
-        '404':
-          description: Пользователь не найден
+  # Authentication Routes
   /auth/register:
     post:
-      summary: Регистрация нового пользователя (только для администратора)
-      security:
-        - BearerAuth: []
+      tags:
+        - Authentication
+      summary: Регистрация нового пользователя
+      description: Создает нового пользователя в системе
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                email:
-                  type: string
-                name:
-                  type: string
-                password:
-                  type: string
+              $ref: '#/components/schemas/RegisterRequest'
       responses:
-        '201':
-          description: Пользователь успешно зарегистрирован
+        '200':
+          description: Успешная регистрация
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
         '400':
-          description: Пользователь с таким email уже существует
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
 
   /auth/login:
     post:
+      tags:
+        - Authentication
       summary: Авторизация пользователя
+      description: Вход пользователя в систему и получение токенов
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                email:
-                  type: string
-                password:
-                  type: string
+              $ref: '#/components/schemas/LoginRequest'
       responses:
         '200':
-          description: Успешная авторизация, возвращает токен
+          description: Успешный вход
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
         '400':
-          description: Ошибка валидации (отсутствует email или пароль)
-        '404':
-          description: Пользователь не найден
+          $ref: '#/components/responses/BadRequest'
         '401':
-          description: Неверный пароль
+          $ref: '#/components/responses/Unauthorized'
+
   /auth/refresh:
     post:
-      summary: рефреш токена доступа
+      tags:
+        - Authentication
+      summary: Обновление токена доступа
+      description: Получение новой пары access/refresh токенов
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                refreshToken:
-                  type: string
+              $ref: '#/components/schemas/RefreshTokenRequest'
       responses:
         '200':
-          description: Успешная авторизация, возвращает токен
+          description: Токены успешно обновлены
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # Event Routes
+  /events:
+    get:
+      tags:
+        - Events
+      summary: Получить все события
+      description: Возвращает список всех событий
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Список событий
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EventResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    post:
+      tags:
+        - Events
+      summary: Создать новое событие
+      description: Создает новое событие
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEventRequest'
+      responses:
+        '201':
+          description: Событие успешно создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventResponse'
         '400':
-          description: Недействительный refresh token
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /events/user/{id}:
+    get:
+      tags:
+        - Events
+      summary: Получить события пользователя
+      description: Возвращает список событий конкретного пользователя
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Список событий пользователя
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EventResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /events/{id}:
+    get:
+      tags:
+        - Events
+      summary: Получить событие по ID
+      description: Возвращает информацию о конкретном событии
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Информация о событии
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags:
+        - Events
+      summary: Обновить событие
+      description: Обновляет информацию о событии
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateEventRequest'
+      responses:
+        '200':
+          description: Событие успешно обновлено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags:
+        - Events
+      summary: Удалить событие
+      description: Удаляет событие по ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Событие успешно удалено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /events/{id}/participate:
+    post:
+      tags:
+        - Events
+      summary: Участие в событии
+      description: Текущий пользователь участвует в событии
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '201':
+          description: Успешно добавлен к участию
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParticipationResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /events/{id}/participants:
+    get:
+      tags:
+        - Events
+      summary: Получить участников события
+      description: Возвращает список участников конкретного события
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Список участников
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # Profile Routes
+  /profile/getCurrentUser:
+    get:
+      tags:
+        - Profile
+      summary: Получить текущего пользователя
+      description: Возвращает информацию о текущем авторизованном пользователе
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Информация о текущем пользователе
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # User Routes
+  /users:
+    get:
+      tags:
+        - Users
+      summary: Получить всех пользователей
+      description: Возвращает список всех пользователей
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Список пользователей
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    post:
+      tags:
+        - Users
+      summary: Создать пользователя
+      description: Создает нового пользователя (административная функция)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserRequest'
+      responses:
+        '201':
+          description: Пользователь успешно создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # Public Routes
+  /public/events:
+    get:
+      tags:
+        - Events
+      summary: Получить все события (публичный доступ)
+      description: Возвращает список всех событий без авторизации
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Список событий
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EventResponse'
+
+components:
+  schemas:
+    # Request Schemas
+    RegisterRequest:
+      type: object
+      required:
+        - name
+        - email
+        - password
+      properties:
+        name:
+          type: string
+          example: "Иван Иванов"
+          minLength: 2
+          maxLength: 100
+        email:
+          type: string
+          format: email
+          example: "user@example.com"
+        password:
+          type: string
+          format: password
+          example: "securePassword123"
+          minLength: 6
+
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          example: "user@example.com"
+        password:
+          type: string
+          format: password
+          example: "securePassword123"
+
+    RefreshTokenRequest:
+      type: object
+      required:
+        - refreshToken
+      properties:
+        refreshToken:
+          type: string
+          example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+
+    CreateEventRequest:
+      type: object
+      required:
+        - title
+        - date
+        - location
+      properties:
+        title:
+          type: string
+          example: "Встреча разработчиков"
+          minLength: 3
+          maxLength: 255
+        description:
+          type: string
+          example: "Еженедельная встреча команды разработки"
+        date:
+          type: string
+          format: date-time
+          example: "2024-12-31T18:00:00.000Z"
+        location:
+          type: string
+          example: "Москва, Красная площадь"
+
+    UpdateEventRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          example: "Обновленная встреча разработчиков"
+        description:
+          type: string
+          example: "Обновленное описание встречи"
+        date:
+          type: string
+          format: date-time
+          example: "2024-12-31T19:00:00.000Z"
+        location:
+          type: string
+          example: "Москва, Парк Горького"
+
+    CreateUserRequest:
+      type: object
+      required:
+        - name
+        - email
+      properties:
+        name:
+          type: string
+          example: "Петр Петров"
+        email:
+          type: string
+          format: email
+          example: "petr@example.com"
+
+    # Response Schemas
+    SuccessResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: "успешная регистрация"
+
+    LoginResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+          example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        refreshToken:
+          type: string
+          example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        user:
+          $ref: '#/components/schemas/UserResponse'
+
+    UserResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        name:
+          type: string
+          example: "Иван Иванов"
+        email:
+          type: string
+          format: email
+          example: "user@example.com"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2024-01-15T10:30:00.000Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2024-01-15T10:30:00.000Z"
+
+    EventResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        title:
+          type: string
+          example: "Встреча разработчиков"
+        description:
+          type: string
+          example: "Еженедельная встреча команды разработки"
+        date:
+          type: string
+          format: date-time
+          example: "2024-12-31T18:00:00.000Z"
+        location:
+          type: string
+          example: "Москва, Красная площадь"
+        createdBy:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2024-01-15T10:30:00.000Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2024-01-15T10:30:00.000Z"
+        participants:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserResponse'
+
+    ParticipationResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        userId:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          example: "Все обязательные поля должны быть заполнены"
+        code:
+          type: string
+          example: "VALIDATION_ERROR"
+        details:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+                example: "email"
+              message:
+                type: string
+                example: "Email обязателен для заполнения"
+
+  responses:
+    BadRequest:
+      description: Ошибка валидации
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: Неавторизован
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Ресурс не найден
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: Конфликт данных
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

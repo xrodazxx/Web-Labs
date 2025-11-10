@@ -1,32 +1,31 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useSelector, useDispatch } from "react-redux";
+import type { RootState, AppDispatch } from "../../store/store";
+import { fetchCurrentUser } from "../../store/slices/profileSlice";
+import { logoutUser } from "../../store/slices/authSlice";
 import styles from "./Home.module.scss";
 import { Link, useNavigate } from "react-router-dom";
-import { getCurrentUser, logout } from "../../api/profileService";
-import type { User } from "../../types/user";
+import { getToken } from "../../utils/localStorage";
 
 const Home = () => {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const dispatch = useDispatch<AppDispatch>();
+  const { user } = useSelector((state: RootState) => state.auth);
   const navigate = useNavigate();
 
   useEffect(() => {
-    const fetchUser = async () => {
-      try {
-        const u = await getCurrentUser();
-        setUser(u);
-      } catch {
-        setUser(null);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchUser();
-  }, []);
+    const token = getToken();
+    if (token) {
+      dispatch(fetchCurrentUser());
+    }
+  }, [dispatch]);
 
-  const handleLogout = () => {
-    logout();
-    setUser(null);
-    navigate("/");
+  const handleLogout = async () => {
+    try {
+      await dispatch(logoutUser()).unwrap();
+      navigate("/");
+    } catch (error) {
+      console.error('Ошибка при выходе:', error);
+    }
   };
 
   return (
@@ -38,42 +37,45 @@ const Home = () => {
           <div className={styles.logoContainer}>
             <img src="/app.png" alt="Logo" className={styles.logo} />
             <h1 className={styles.title}>
-              My<span>Events</span>
+              Cyber<span>Events</span>
             </h1>
           </div>
 
-          {loading ? (
-            <div className={styles.loaderMini}>
-              <div className={styles.spinner}></div>
-            </div>
-          ) : user ? (
+          {user ? (
             <div className={styles.userMenu}>
-              <span className={styles.userName}>{user.name}</span>
-              <button className={styles.logoutButton} onClick={handleLogout}>
-                Выйти
-              </button>
-              <button
-                className={styles.primaryButton}
+              <span className={styles.userName}>👤 {user.name}</span>
+              <button 
+                className={styles.primaryButton} 
                 onClick={() => navigate("/events")}
               >
-                Панель
+                🎯 Мои события
+              </button>
+              <button 
+                className={styles.primaryButton}
+                onClick={() => navigate("/profile")}
+              >
+                ⚡ Профиль
+              </button>
+              <button className={styles.logoutButton} onClick={handleLogout}>
+                🚪 Выйти
               </button>
             </div>
           ) : (
             <div className={styles.authButtons}>
               <Link to="/login">
-                <button className={styles.authButton}>Войти</button>
+                <button className={styles.authButton}>🔐 Войти</button>
               </Link>
               <Link to="/register">
-                <button className={styles.authButton}>Создать аккаунт</button>
+                <button className={styles.authButton}>✨ Создать аккаунт</button>
               </Link>
             </div>
           )}
         </div>
 
         <p className={styles.subtitle}>
-          Измените подход к управлению мероприятиями. Создавайте, организуйте и
-          контролируйте события с непревзойденной простотой и эффективностью.
+          <strong>🚀 Добро пожаловать в будущее управления мероприятиями!</strong><br/>
+          Создавайте кибер-события, управляйте виртуальными пространствами<br/>
+          и контролируйте цифровые собрания с инновационным подходом.
         </p>
       </header>
 
@@ -83,31 +85,48 @@ const Home = () => {
             className={styles.featureCard}
             onClick={() => navigate("/events")}
           >
-            <div className={styles.featureIcon}>📝</div>
-            <h3>Мои события</h3>
+            <div className={styles.featureIcon}>🎮</div>
+            <h3>КИБЕР-СОБЫТИЯ</h3>
             <p>
-              Создавайте и управляйте своими мероприятиями за считанные минуты с
-              помощью удобного и понятного интерфейса.
+              Создавайте виртуальные мероприятия с продвинутыми настройками<br/>
+              и неоновым дизайном.
             </p>
+            <p>⚡ Мгновенная синхронизация</p>
           </div>
         </div>
 
         <div className={styles.row}>
-          <div className={styles.featureCard}>
+          <div 
+            className={styles.featureCard}
+            onClick={() => user ? navigate("/events") : navigate("/register")}
+          >
             <div className={styles.featureIcon}>👥</div>
-            <h3>Групповые события</h3>
-            <p>Организуйте совместные мероприятия с семьей и друзьями.</p>
-            <p>(находится в разработке)</p>
-          </div>
-          <div className={styles.featureCard}>
-            <div className={styles.featureIcon}>📈</div>
-            <h3>Аналитика событий</h3>
+            <h3>НЕЙРО-КОЛЛАБОРАЦИЯ</h3>
             <p>
-              Получайте полезные отчеты о результативности ваших мероприятий и
-              посещаемости гостей.
+              Организуйте кибер-встречи с расширенной реальностью<br/>
+              и голографическими участниками.
             </p>
-            <p>(находится в разработке)</p>
+            <p>🔮 Технология будущего</p>
           </div>
+          
+          <div 
+            className={styles.featureCard}
+            onClick={() => user ? navigate("/profile") : navigate("/register")}
+          >
+            <div className={styles.featureIcon}>📊</div>
+            <h3>ЦИФРОВАЯ АНАЛИТИКА</h3>
+            <p>
+              Получайте нейросетевые отчеты в реальном времени<br/>
+              с предсказательной аналитикой.
+            </p>
+            <p>🧠 AI-ассистент</p>
+          </div>
+        </div>
+
+        {/* Добавляем киберпанк элементы */}
+        <div className={styles.cyberElements}>
+          <div className={styles.cyberLine}></div>
+          <div className={styles.cyberGrid}></div>
         </div>
       </div>
     </div>

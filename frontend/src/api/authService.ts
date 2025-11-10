@@ -8,6 +8,6 @@ export const login = async(email:string, password:string) =>{
 }
 
 export const register = async(name:string, email:string, password:string) =>{
-    const response= await baseApi.post("api/auth/register", {name, email, password});
+    const response= await baseApi.post("/api/auth/register", {name, email, password});
     return response.data;
 }
